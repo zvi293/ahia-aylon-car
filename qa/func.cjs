@@ -2,7 +2,7 @@
 // Usage: node qa/func.cjs [siteDir]   (default: ../dist next to this file)
 // Never hits the real form endpoint: window.fetch is stubbed before submit.
 const path = require("path"), fs = require("fs"), http = require("http");
-const puppeteer = require("C:/Users/zvi29/OneDrive/Desktop/תכנות/פרויקטים אישיים/0.2 NZ-web/NZ-web 1.2/node_modules/puppeteer-core");
+const puppeteer = require("puppeteer-core"); // npm install inside qa/ first
 const MIME = { ".html": "text/html; charset=utf-8", ".css": "text/css", ".js": "text/javascript", ".webp": "image/webp", ".png": "image/png", ".jpg": "image/jpeg", ".woff2": "font/woff2", ".xml": "application/xml", ".txt": "text/plain" };
 const dir = path.resolve(process.argv[2] || path.join(__dirname, "..", "dist"));
 const requested = [];
@@ -11,7 +11,8 @@ const serve = () => new Promise((r) => {
     let p = decodeURIComponent(req.url.split("?")[0]);
     requested.push(p);
     if (p.endsWith("/")) p += "index.html";
-    const f = path.join(dir, p);
+    let f = path.join(dir, p);
+    if (!path.extname(f) && fs.existsSync(f + ".html")) f += ".html";
     if (!fs.existsSync(f)) { res.writeHead(404); return res.end(); }
     res.writeHead(200, { "Content-Type": MIME[path.extname(f)] || "application/octet-stream", "Cache-Control": "no-store" });
     fs.createReadStream(f).pipe(res);
@@ -26,7 +27,7 @@ const frames = (page, n = 3) => page.evaluate((n) => new Promise((r) => { let i 
 (async () => {
   const server = await serve();
   const base = `http://127.0.0.1:${server.address().port}/`;
-  const browser = await puppeteer.launch({ executablePath: "C:/Program Files/Google/Chrome/Application/chrome.exe", headless: "new" });
+  const browser = await puppeteer.launch({ executablePath: process.env.CHROME_PATH || "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome", headless: "new" });
 
   const open = async (url, vp, opts = {}) => {
     const ctx = await browser.createBrowserContext();
@@ -190,14 +191,14 @@ const frames = (page, n = 3) => page.evaluate((n) => new Promise((r) => { let i 
     check("desktop: header .is-scrolled after 100px", await page.$eval("[data-header]", (h) => h.classList.contains("is-scrolled")));
     const grid = await page.$$eval(".journey-card", (cs) => cs.map((c) => getComputedStyle(c).position + ":" + getComputedStyle(c).scale + ":" + Math.round(c.getBoundingClientRect().width)));
     check("desktop: journey bento grid untouched (no sticky / no scale)", grid.every((g) => g.startsWith("relative:none:")), grid.join(" "));
-    const priceTop = await page.$eval("#price", (e) => e.getBoundingClientRect().top + scrollY);
+    const priceTop = await page.$eval("#stories", (e) => e.getBoundingClientRect().top + scrollY);
     await to(page, Math.round(priceTop));
     await sleep(300);
     const activePrice = await page.$$eval(".main-nav a.is-active", (a) => a.map((x) => x.getAttribute("href")));
     await to(page, 0);
     await sleep(300);
     const activeTop = await page.$$eval(".main-nav a.is-active", (a) => a.map((x) => x.getAttribute("href")));
-    check("desktop: nav highlights #price, clears back at the hero", JSON.stringify(activePrice) === '["#price"]' && activeTop.length === 0, JSON.stringify(activePrice) + " / " + JSON.stringify(activeTop));
+    check("desktop: nav highlights #stories, clears back at the hero", JSON.stringify(activePrice) === '["#stories"]' && activeTop.length === 0, JSON.stringify(activePrice) + " / " + JSON.stringify(activeTop));
     const hoverOk = await page.evaluate(() => matchMedia("(hover: hover)").matches);
     check("desktop: hover media matches (hover effects kept)", hoverOk);
     const noOverflow = await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth);

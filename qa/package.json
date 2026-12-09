@@ -1,0 +1,9 @@
+{
+  "name": "ahia-site-qa",
+  "private": true,
+  "description": "QA harness for ahia-cars.co.il — run from the project root: node qa/func.cjs | node qa/a11y.cjs | node qa/perf.cjs",
+  "devDependencies": {
+    "axe-core": "^4.10.0",
+    "puppeteer-core": "^24.0.0"
+  }
+}

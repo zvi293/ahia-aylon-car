@@ -8,9 +8,7 @@
 // frame pacing + main-thread cost per segment.
 const path = require("path");
 const fs = require("fs");
-const puppeteer = require(path.join(
-  "C:/Users/zvi29/OneDrive/Desktop/תכנות/פרויקטים אישיים/0.2 NZ-web/NZ-web 1.2/node_modules/puppeteer-core"
-));
+const puppeteer = require("puppeteer-core"); // npm install inside qa/ first
 
 // argv[2] may be a URL or a local directory (served in-process on an ephemeral port)
 let url = process.argv[2] || path.join(__dirname, "..", "dist");
@@ -23,7 +21,8 @@ async function maybeServe() {
   server = http.createServer((req, res) => {
     let p = decodeURIComponent(req.url.split("?")[0]);
     if (p.endsWith("/")) p += "index.html";
-    const f = path.join(root, p);
+    let f = path.join(root, p);
+    if (!path.extname(f) && fs.existsSync(f + ".html")) f += ".html";
     if (!f.startsWith(root) || !fs.existsSync(f)) { res.writeHead(404); return res.end(); }
     res.writeHead(200, { "Content-Type": MIME[path.extname(f)] || "application/octet-stream", "Cache-Control": "no-store" });
     fs.createReadStream(f).pipe(res);
@@ -167,7 +166,7 @@ async function traceSegment(page, client, name, fromY, toY, speed) {
 (async () => {
   await maybeServe();
   const browser = await puppeteer.launch({
-    executablePath: "C:/Program Files/Google/Chrome/Application/chrome.exe",
+    executablePath: process.env.CHROME_PATH || "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
     headless: "new",
     args: process.env.SWR
       ? ["--no-first-run", "--hide-scrollbars", "--disable-gpu", "--disable-gpu-compositing"]

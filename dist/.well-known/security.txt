@@ -1,0 +1,4 @@
+Contact: mailto:ahiaaylon.car@gmail.com
+Expires: 2027-12-09T00:00:00.000Z
+Preferred-Languages: he, en
+Canonical: https://ahia-cars.co.il/.well-known/security.txt
