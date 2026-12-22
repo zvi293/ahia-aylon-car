@@ -41,6 +41,17 @@ const hebDate = (iso) => {
   const [y, m, d] = iso.split("-").map(Number);
   return `${d} ב${MONTHS[m - 1]} ${y}`;
 };
+// Google requires a full datetime (with timezone) for datePublished/dateModified
+// in structured data; a date-only value is flagged as invalid. Page meta keeps
+// the plain date, and this expands it to noon Israel time on that date.
+const isoDateTime = (value) => {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return value;
+  const offset = new Intl.DateTimeFormat("en-US", { timeZone: "Asia/Jerusalem", timeZoneName: "longOffset" })
+    .formatToParts(new Date(`${value}T12:00:00Z`))
+    .find((part) => part.type === "timeZoneName")
+    .value.replace("GMT", "");
+  return `${value}T12:00:00${offset}`;
+};
 const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 const stripTags = (s) => String(s).replace(/<[^>]+>/g, "").replace(/\s+/g, " ").trim();
 const urlOf = (slug) => SITE.origin + "/" + slug;
@@ -382,8 +393,8 @@ const structuredData = (page) => {
     isPartOf: { "@id": SITE.origin + "/#website" },
     primaryImageOfPage: imageUrl,
   };
-  if (page.published) webPage.datePublished = page.published;
-  if (page.modified) webPage.dateModified = page.modified;
+  if (page.published) webPage.datePublished = isoDateTime(page.published);
+  if (page.modified) webPage.dateModified = isoDateTime(page.modified);
   if (page.type !== "home") webPage.breadcrumb = { "@id": url + "#breadcrumb" };
   if (page.type === "home") webPage.about = { "@id": SITE.origin + "/#business" };
   if (page.type === "about") webPage.mainEntity = { "@id": SITE.origin + "/#ahia" };
@@ -422,8 +433,8 @@ const structuredData = (page) => {
       headline: page.h1,
       description: page.description,
       inLanguage: "he",
-      datePublished: page.published,
-      dateModified: page.modified,
+      datePublished: isoDateTime(page.published),
+      dateModified: isoDateTime(page.modified),
       image: [imageUrl],
       mainEntityOfPage: { "@id": url },
       author: personNode(),
@@ -494,8 +505,8 @@ const head = (page) => {
     );
     if (isArticle) {
       lines.push(
-        `<meta property="article:published_time" content="${page.published}" />`,
-        `<meta property="article:modified_time" content="${page.modified}" />`,
+        `<meta property="article:published_time" content="${isoDateTime(page.published)}" />`,
+        `<meta property="article:modified_time" content="${isoDateTime(page.modified)}" />`,
         `<meta property="article:author" content="${SITE.facebook}" />`
       );
     }
